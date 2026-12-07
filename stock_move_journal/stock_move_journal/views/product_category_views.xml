@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="product_category_form_view_x_move_journal" model="ir.ui.view">
+        <field name="name">product.category.form.x.move.journal</field>
+        <field name="model">product.category</field>
+        <field name="inherit_id" ref="product.product_category_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="inside">
+                <group string="Stock Move Journal Entries" name="x_move_journal"
+                       groups="account.group_account_user">
+                    <field name="x_journal_on_move"/>
+                    <field name="x_move_journal_id"
+                           invisible="not x_journal_on_move"
+                           required="x_journal_on_move"/>
+                    <field name="x_move_valuation_account_id"
+                           invisible="not x_journal_on_move"
+                           required="x_journal_on_move"/>
+                    <field name="x_move_input_account_id"
+                           invisible="not x_journal_on_move"
+                           required="x_journal_on_move"/>
+                    <field name="x_move_output_account_id"
+                           invisible="not x_journal_on_move"
+                           required="x_journal_on_move"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>
