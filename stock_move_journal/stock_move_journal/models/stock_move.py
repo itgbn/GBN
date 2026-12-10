@@ -23,7 +23,7 @@ class StockMove(models.Model):
     # ------------------------------------------------------------------
     def _action_done(self, cancel_backorder=False):
         moves = super()._action_done(cancel_backorder=cancel_backorder)
-        moves._x_create_move_journal_entries()
+        moves.sudo()._x_create_move_journal_entries()
         return moves
 
     # ------------------------------------------------------------------
