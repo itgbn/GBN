@@ -23,6 +23,7 @@ class StockMove(models.Model):
     # ------------------------------------------------------------------
     def _action_done(self, cancel_backorder=False):
         moves = super()._action_done(cancel_backorder=cancel_backorder)
+        # sudo(): the warehouse user has no access rights on account.move
         moves.sudo()._x_create_move_journal_entries()
         return moves
 
@@ -41,6 +42,10 @@ class StockMove(models.Model):
         if src == 'internal' and dst != 'internal':
             return 'out'
         return False
+
+    def _x_get_partner(self):
+        self.ensure_one()
+        return self.picking_id.partner_id or self.partner_id
 
     def _x_get_value(self):
         """Absolute value of the move, taken from the valuation Odoo 19 stores
@@ -82,8 +87,10 @@ class StockMove(models.Model):
 
         name = "%s - %s" % (
             self.reference or self.name, self.product_id.display_name)
+        partner = self._x_get_partner()
         val_line = {
             'name': name,
+            'partner_id': partner.id or False,
             'account_id': valuation.id,
             'product_id': self.product_id.id,
             'quantity': self.product_qty,
@@ -92,6 +99,7 @@ class StockMove(models.Model):
         }
         counter_line = {
             'name': name,
+            'partner_id': partner.id or False,
             'account_id': counter.id,
             'product_id': self.product_id.id,
             'quantity': self.product_qty,
@@ -141,6 +149,7 @@ class StockMove(models.Model):
                 'company_id': company_id,
                 'date': date,
                 'ref': first.picking_id.name or first.reference or first.name,
+                'partner_id': first._x_get_partner().id or False,
                 'line_ids': lines,
             })
             entry._post()
