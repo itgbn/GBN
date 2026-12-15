@@ -6,6 +6,10 @@ from odoo.tools import float_is_zero
 
 _logger = logging.getLogger(__name__)
 
+# Technical name of YOUR required analytic field (on stock.move or stock.picking).
+# Change it to the real name (Developer Mode > hover on the field).
+ANALYTIC_FIELD = 'x_studio_analytic'
+
 
 class StockMove(models.Model):
     _inherit = 'stock.move'
@@ -46,6 +50,26 @@ class StockMove(models.Model):
     def _x_get_partner(self):
         self.ensure_one()
         return self.picking_id.partner_id or self.partner_id
+
+    def _x_get_analytic_distribution(self):
+        """Analytic distribution taken from the move, or from its picking."""
+        self.ensure_one()
+        record = False
+        if ANALYTIC_FIELD in self._fields:
+            record = self
+        elif self.picking_id and ANALYTIC_FIELD in self.picking_id._fields:
+            record = self.picking_id
+        if not record:
+            return False
+        value = record[ANALYTIC_FIELD]
+        field = record._fields[ANALYTIC_FIELD]
+        if not value:
+            return False
+        if field.type == 'json':
+            # already an analytic distribution dict {"id": percentage}
+            return value
+        # Many2one / Many2many to account.analytic.account
+        return {str(acc.id): 100 for acc in value}
 
     def _x_get_value(self):
         """Absolute value of the move, taken from the valuation Odoo 19 stores
@@ -88,9 +112,11 @@ class StockMove(models.Model):
         name = "%s - %s" % (
             self.reference or self.name, self.product_id.display_name)
         partner = self._x_get_partner()
+        analytic = self._x_get_analytic_distribution()
         val_line = {
             'name': name,
             'partner_id': partner.id or False,
+            'analytic_distribution': analytic,
             'account_id': valuation.id,
             'product_id': self.product_id.id,
             'quantity': self.product_qty,
@@ -100,6 +126,7 @@ class StockMove(models.Model):
         counter_line = {
             'name': name,
             'partner_id': partner.id or False,
+            'analytic_distribution': analytic,
             'account_id': counter.id,
             'product_id': self.product_id.id,
             'quantity': self.product_qty,
